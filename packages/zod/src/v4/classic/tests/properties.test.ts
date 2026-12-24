@@ -35,6 +35,8 @@ test("z.properties discards transformed output", () => {
 test("z.instanceof().properties()", () => {
   const httpsUrl = z.instanceof(URL).properties({ protocol: z.literal("https:") });
   expectTypeOf<z.infer<typeof httpsUrl>>().toEqualTypeOf<URL & { protocol: "https:" }>();
+  expect(httpsUrl._zod.bag.Class).toBe(URL);
+  expect(httpsUrl.safeParse(null).error!.issues).toMatchObject([{ code: "invalid_type", expected: "URL", path: [] }]);
 
   const u = new URL("https://example.com");
   expect(httpsUrl.parse(u)).toBe(u);
@@ -43,6 +45,7 @@ test("z.instanceof().properties()", () => {
   // chains, and each call narrows further
   const chained = httpsUrl.properties({ port: z.literal("") });
   expectTypeOf<z.infer<typeof chained>>().toEqualTypeOf<URL & { protocol: "https:" } & { port: "" }>();
+  expect(chained._zod.bag.Class).toBe(URL);
   expect(chained.safeParse(u).success).toBe(true);
   expect(chained.safeParse(new URL("https://example.com:8443")).error!.issues.map((i) => i.path)).toEqual([["port"]]);
 

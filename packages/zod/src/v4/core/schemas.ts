@@ -5178,6 +5178,7 @@ export interface $ZodCustomDef<O = unknown> extends $ZodTypeDef, checks.$ZodChec
   error?: errors.$ZodErrorMap | undefined;
   params?: Record<string, any> | undefined;
   fn: (arg: O) => unknown;
+  Class?: typeof util.Class | undefined;
 }
 
 export interface $ZodCustomInternals<O = unknown, I = unknown>
@@ -5202,6 +5203,22 @@ export const $ZodCustom: core.$constructor<$ZodCustom> = /*@__PURE__*/ core.$con
   inst._zod.parse = (payload, _) => {
     return payload;
   };
+
+  if (def.Class) {
+    inst._zod.bag.Class = def.Class;
+    inst._zod.check = (payload) => {
+      if (!def.fn(payload.value)) {
+        payload.issues.push({
+          code: "invalid_type",
+          expected: def.Class!.name,
+          input: payload.value,
+          inst,
+          path: [...(def.path ?? [])],
+        });
+      }
+    };
+    return;
+  }
 
   inst._zod.check = (payload) => {
     const input = payload.value;

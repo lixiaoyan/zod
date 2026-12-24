@@ -1644,7 +1644,24 @@ export function _promise<T extends schemas.$ZodObject>(
 }
 
 // ZodCustom
-export type $ZodCustomParams = CheckTypeParams<schemas.$ZodCustom, "fn">;
+export type $ZodCustomParams = CheckTypeParams<schemas.$ZodCustom, "fn" | "Class">;
+
+// @__NO_SIDE_EFFECTS__
+export function _instanceof<T extends schemas.$ZodCustom>(
+  Class: util.SchemaClass<T>,
+  cls: typeof util.Class,
+  params: $ZodCustomParams
+): T {
+  return new Class({
+    type: "custom",
+    check: "custom",
+    fn: (data) => data instanceof cls,
+    abort: true,
+    ...util.normalizeParams(params),
+    Class: cls,
+  });
+}
+
 // @__NO_SIDE_EFFECTS__
 export function _custom<O = unknown, I = O>(
   Class: util.SchemaClass<schemas.$ZodCustom>,

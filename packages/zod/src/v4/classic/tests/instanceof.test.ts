@@ -33,6 +33,18 @@ test("instanceof fatal", () => {
   expect(res.success).toBe(false);
 });
 
+test("instanceof clones preserve the class and type error", () => {
+  const base = z.instanceof(Date);
+  const date = new Date(0);
+  const refined = base.refine((d) => d.getTime() === 0);
+  expect(refined.safeParse(new Date(1)).error!.issues).toMatchObject([{ code: "custom" }]);
+  for (const schema of [base.meta({ title: "Date" }), base.describe("Date"), refined]) {
+    expect(schema._zod.bag.Class).toBe(Date);
+    expect(schema.parse(date)).toBe(date);
+    expect(schema.safeParse(null).error!.issues).toMatchObject([{ code: "invalid_type", expected: "Date" }]);
+  }
+});
+
 test("instanceof respects customError", () => {
   class Test {
     name!: string;
@@ -77,7 +89,7 @@ test("z.properties", () => {
   // A failing base schema yields its own issue and no property issues.
   for (const input of ["not a url", null]) {
     const issues = httpsUrl.safeParse(input).error!.issues;
-    expect(issues.map((i) => [i.code, i.path])).toEqual([["custom", []]]);
+    expect(issues.map((i) => [i.code, i.path])).toEqual([["invalid_type", []]]);
   }
 
   // Not specific to z.instanceof(). A base whose type mismatch aborts implicitly rather than explicitly must still not run the property checks against the rejected value.
